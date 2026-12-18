@@ -33,8 +33,8 @@ importers:
         specifier: ^26.6.12
         version: 26.6.12
       changesets-format-with-issue-links:
-        specifier: ^0.3.0
-        version: 0.3.0(@changesets/cli@2.29.8(@types/node@26.6.12))
+        specifier: ^1.0.0
+        version: 1.0.0(@changesets/cli@2.29.8(@types/node@26.6.12))
       husky:
         specifier: ^9.0.11
         version: 9.1.7
@@ -1771,10 +1771,10 @@ packages:
     resolution: {integrity: sha512-oKnbhFyRIXpUuez8iBMmyEa4nbj4IOQyuhc/wy9kY7/WVPcwIO9VA668Pu8RkO7+0G76SLROeyw9CpQ061i4mA==}
     engines: {node: '>=10'}
 
-  changesets-format-with-issue-links@0.3.0:
-    resolution: {integrity: sha512-+GmelydJ+bYPVQyapFIELe/bM2+98cBIG7gb9raBxzx5MiBY0cDZnj4ii7xkrgpQLx96PWH3O9VA7Mhag0gs3w==}
+  changesets-format-with-issue-links@1.0.0:
+    resolution: {integrity: sha512-Voh0wApfjyXrUZe23BZmVi/2/Ioe20XHNOLUw8B4Ep6Ks0B3pClkOLlJkIdMT16gwNqGWWQXJ9sKxNHd+k7AaA==}
     peerDependencies:
-      '@changesets/cli': ^2.0.0
+      '@changesets/cli': ^2.0.0 || ^3.0.0
 
   char-regex@1.0.2:
     resolution: {integrity: sha512-kWWXztvZ5SBQV+eRgKFeh8q5sLuZY2+8WUIzlxWVTg+oGwY14qylx1KbKzHd8P6ZYkAg0xyIDU9JMHhyJMZ1jw==}
@@ -2269,9 +2269,9 @@ packages:
   git-hooks-list@4.1.1:
     resolution: {integrity: sha512-cmP497iLq54AZnv4YRAEMnEyQ1eIn4tGKbmswqwmFV4GBnAqE8NLtWxxdXa++AalfgL5EBH4IxTPyquEuGY/jA==}
 
-  gitlog@4.0.8:
-    resolution: {integrity: sha512-FcTLP7Rc0H1vWXD+J/aj5JS1uiCEBblcYXlcacRAT73N26OMYFFzrBXYmDozmWlV2K7zwK5PrH16/nuRNhqSlQ==}
-    engines: {node: '>= 10.x'}
+  gitlog@5.1.0:
+    resolution: {integrity: sha512-spyAYX1jeLGvK6mplNvlxb7zETa1DJTL7KKe9c8rwk6Tfmbju0cAk9VZuZx5xe4CkL3q/JkFHgP3eou/aV/31w==}
+    engines: {node: '>= 20.x'}
 
   glob-parent@5.1.2:
     resolution: {integrity: sha512-AOIgSQCepiJYwP3ARnGx+5VnTu2HBYdzbGP45eLw1vr3zB3vZLeyed1sC9hnbcOc9/SrMyM5RPQrkGz4aS9Zow==}
@@ -2855,6 +2855,9 @@ packages:
   locate-path@5.0.0:
     resolution: {integrity: sha512-t7hw9pI+WvuwNJXwk5zVHpyhIqzg2qTlklJOf0mVxGSbe3Fp2VieZcduNYjaLDoy6p9uGpQEGWG87WpMKlNq8g==}
     engines: {node: '>=8'}
+
+  lodash-es@4.18.1:
+    resolution: {integrity: sha512-J8xewKD/Gk22OZbhpOVSwcs60zhd95ESDwezOFuA3/099925PdHJ7OFHNTGtajL3AlZkykD32HykiMo+BIBI8A==}
 
   lodash.camelcase@4.3.0:
     resolution: {integrity: sha512-TwuEnCnxbc3rAvhf/LbG7tJUDzhqXyFnv3dtzLOPgCG/hODL7WFnsbwktkD7yUV0RrreP/l1PALq/YSg6VvjlA==}
@@ -6243,11 +6246,11 @@ snapshots:
       ansi-styles: 4.3.0
       supports-color: 7.2.0
 
-  changesets-format-with-issue-links@0.3.0(@changesets/cli@2.29.8(@types/node@26.6.12)):
+  changesets-format-with-issue-links@1.0.0(@changesets/cli@2.29.8(@types/node@26.6.12)):
     dependencies:
       '@changesets/cli': 2.29.8(@types/node@26.6.12)
-      gitlog: 4.0.8
-      lodash: 4.17.21
+      gitlog: 5.1.0
+      lodash-es: 4.18.1
     transitivePeerDependencies:
       - supports-color
 
@@ -6806,10 +6809,9 @@ snapshots:
 
   git-hooks-list@4.1.1: {}
 
-  gitlog@4.0.8:
+  gitlog@5.1.0:
     dependencies:
       debug: 4.4.3
-      tslib: 2.9.1
     transitivePeerDependencies:
       - supports-color
 
@@ -7617,6 +7619,8 @@ snapshots:
   locate-path@5.0.0:
     dependencies:
       p-locate: 4.1.0
+
+  lodash-es@4.18.1: {}
 
   lodash.camelcase@4.3.0: {}
 
