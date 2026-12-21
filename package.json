@@ -31,7 +31,7 @@
     "@arthurfiorette/biomejs-config": "^2.0.1",
     "@arthurfiorette/prettier-config": "^1.0.12",
     "@biomejs/biome": "^2.6.11",
-    "@changesets/cli": "^3.1.0",
+    "@changesets/cli": "^3.2.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.12",
     "changesets-format-with-issue-links": "^1.0.0",
