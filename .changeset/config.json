@@ -5,6 +5,7 @@
     { "repoBaseUrl": "https://github.com/arthurfiorette/tinylibs" }
   ],
   "commit": false,
+  "format": "prettier",
   "fixed": [],
   "linked": [],
   "access": "public",
