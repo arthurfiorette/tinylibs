@@ -30,19 +30,19 @@ describe('parse() tests', () => {
 
     it('returns null for invalid header names', () => {
       expect(parse('α')).toBe(null);
-      expect(parse('invalid!')).toBe(null);
+      expect(parse('header(name)')).toBe(null);
       expect(parse('header@name')).toBe(null);
       expect(parse('header name')).toBe(null);
       expect(parse('héader')).toBe(null);
-      expect(parse('header$')).toBe(null);
+      expect(parse('header/name')).toBe(null);
     });
 
     it('skips invalid header names but parses valid ones', () => {
-      expect(parse('Accept-Encoding, invalid!, User-Agent')).toEqual([
+      expect(parse('Accept-Encoding, invalid?, User-Agent')).toEqual([
         'accept-encoding',
         'user-agent'
       ]);
-      expect(parse('invalid@, valid-header, bad$')).toEqual(['valid-header']);
+      expect(parse('invalid@, valid-header, bad/')).toEqual(['valid-header']);
     });
   });
 
@@ -154,6 +154,15 @@ describe('parse() tests', () => {
       expect(parse('X-Custom-Header')).toEqual(['x-custom-header']);
       expect(parse('X-Custom-Header-123')).toEqual(['x-custom-header-123']);
       expect(parse('Accept123')).toEqual(['accept123']);
+    });
+
+    it('allows every RFC 9110 token character', () => {
+      expect(parse('Accept, X_User, X.Tenant')).toEqual(['accept', 'x_user', 'x.tenant']);
+
+      // '*' is also a token character, but it is always parsed as a wildcard
+      for (const char of "!#$%&'+-.^_`|~") {
+        expect(parse(`x${char}y`)).toEqual([`x${char}y`]);
+      }
     });
 
     it('allows headers starting with numbers', () => {

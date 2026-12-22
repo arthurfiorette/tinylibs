@@ -1,6 +1,7 @@
 import type { VaryHeader } from './types';
 
-const VALID_HEADER_NAME_REGEX = /^[a-z0-9-]+$/i;
+// https://www.rfc-editor.org/rfc/rfc9110.html#name-tokens ('*' is handled as a wildcard)
+const VALID_HEADER_NAME_REGEX = /^[a-z0-9!#$%&'+.^_`|~-]+$/i;
 
 /**
  * Parses the Vary header as defined in
