@@ -1,5 +1,13 @@
 # http-vary
 
+## 1.0.4
+
+### Patch Changes
+
+- Accept every header name character allowed by RFC 9110, such as `_` and `.`
+  ([#511](https://github.com/arthurfiorette/tinylibs/issues/511))
+  ([9ec19c7](https://github.com/arthurfiorette/tinylibs/commit/9ec19c7db13b271546ec185e8231dacb6406a4ef))
+
 ## 1.0.3
 
 ### Patch Changes
