@@ -15,8 +15,8 @@ importers:
   .:
     devDependencies:
       '@arthurfiorette/biomejs-config':
-        specifier: ^2.0.1
-        version: 2.0.1
+        specifier: ^3.0.1
+        version: 3.0.1
       '@arthurfiorette/prettier-config':
         specifier: ^1.0.12
         version: 1.0.12(prettier@3.10.3)(typescript@5.9.3)
@@ -122,8 +122,8 @@ packages:
   '@arrows/multimethod@1.4.1':
     resolution: {integrity: sha512-AZnAay0dgPnCJxn3We5uKiB88VL+1ZIF2SjZohLj6vqY2UyvB/sKdDnFP+LZNVsTC5lcnGPmLlRRkAh4sXkXsQ==}
 
-  '@arthurfiorette/biomejs-config@2.0.1':
-    resolution: {integrity: sha512-XrfWe/xtKjt2cFBjMKQSMDNTzEvS0dHMn1ycjw9xrHh+/UNoK/XuNA/GpIkDU6BZSIHT5SqeMcQ+Y+PLobFi5A==}
+  '@arthurfiorette/biomejs-config@3.0.1':
+    resolution: {integrity: sha512-+FIZJUedsuV7u16BQ9X1B4wxfl0qzLNvd9Yppe+MP8BySXyxMp4wPZ+Y/27bzVi0v32BTlzFVf9JJgBgj9LYiw==}
 
   '@arthurfiorette/prettier-config@1.0.12':
     resolution: {integrity: sha512-jR36bHWLVv71FuKkU9XYeBe6ry/AN98EDh0WVyfo3QwjJFbhpeElFTS4nluwxeXfu6nJ8/Hv8bJf6cYeXzfeoA==}
@@ -4112,7 +4112,7 @@ snapshots:
       '@arrows/error': 1.0.2
       fast-deep-equal: 3.1.3
 
-  '@arthurfiorette/biomejs-config@2.0.1': {}
+  '@arthurfiorette/biomejs-config@3.0.1': {}
 
   '@arthurfiorette/prettier-config@1.0.12(prettier@3.10.3)(typescript@5.9.3)':
     dependencies:
