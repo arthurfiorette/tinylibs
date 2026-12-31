@@ -1,10 +1,10 @@
 export function isDuration(val: unknown): boolean {
   return typeof val === 'string'
     ? /^\d+$/.test(val)
-    : typeof val === 'number' && val >= 0 && val < Number.POSITIVE_INFINITY;
+    : Number.isFinite(val) && (val as number) >= 0;
 }
 
-/** RFC 9111 section 1.2.2 reads overflowing values as 2^31 instead of dropping them. */
+/** RFC 9111 section 1.2.2: whole seconds, reading overflow as 2^31 instead of dropping it. */
 export function toDeltaSeconds(val: unknown): number {
   return Math.min(Math.floor(val as number), 2147483648);
 }
@@ -30,8 +30,8 @@ export function parseRawHeaders(headerStr: string): Record<string, string | true
 
   // biome-ignore lint/suspicious/noAssignInExpressions: fastest way to iterate matches
   while ((match = DIRECTIVE.exec(lower))) {
-    // RFC 9111 section 4.2.1: the first occurrence of a duplicate directive is used
-    headers[match[1]!.trim()] ||= match[2] || match[3]?.trim() || true;
+    // RFC 9111 section 4.2.1: the first occurrence of a duplicate directive should win
+    headers[match[1]!.trim()] ||= match[2] || (match[3] || '').trim() || true;
   }
 
   return headers;

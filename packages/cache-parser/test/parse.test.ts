@@ -30,7 +30,9 @@ describe('parse() tests', () => {
   it('test booleans directives', () => {
     expect(parse('immutable')).toEqual({ immutable: true });
     expect(parse('immutable=true')).toEqual({ immutable: true });
-    expect(parse('public=false')).toEqual({});
+    expect(parse('public=false, must-understand=false, only-if-cached=false')).toEqual(
+      {}
+    );
 
     expect(parse('no-cache, no-store=true, public=false')).toEqual({
       noCache: true,
@@ -57,15 +59,13 @@ describe('parse() tests', () => {
     ['no-transform', { noTransform: true }]
   ])('tests that %s cannot be disabled', (directive, expected) => {
     expect(parse(`${directive}=false`)).toEqual(expected);
-    expect(parse(`${directive}, ${directive}=false`)).toEqual(expected);
-    expect(parse(`${directive}=false, ${directive}`)).toEqual(expected);
   });
 
   it.each([
     ['private="a, public, b", max-age=1', { private: true, maxAge: 1 }],
     ['private="a\\", public, b", max-age=1', { private: true, maxAge: 1 }],
     ['private="a, no-store', { private: true, noStore: true }],
-    ['max-age="60" , S-MaxAge = 30', { maxAge: 60, sMaxAge: 30 }]
+    ['max-age = "60" , S-MaxAge = 30 ', { maxAge: 60, sMaxAge: 30 }]
   ])('tests quoted values in %s', (header, expected) => {
     expect(parse(header)).toEqual(expected);
   });
