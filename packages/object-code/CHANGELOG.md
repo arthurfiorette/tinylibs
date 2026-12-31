@@ -6,15 +6,18 @@
 
 - Hashes are now non-negative 53-bit integers instead of signed 32-bit ones. Every hash
   changed, so persisted hashes will not match, and 32-bit database columns cannot store
-  the new ones.
-  ([4942846](https://github.com/arthurfiorette/tinylibs/commit/4942846c23e991d6be9e4b028a993142a498ae08))
+  the new ones. ([#518](https://github.com/arthurfiorette/tinylibs/pull/518))
 
   - Fixed collisions between numbers with different decimals, like `1.1` and `1.9`, or
     that are 2^32 apart
   - Fixed collisions between null prototype objects and between repeated references
   - `ArrayBuffer`, `SharedArrayBuffer`, `DataView`, typed arrays and `Buffer` are hashed
     by their bytes
-  - `Blob`, `File` and `ReadableStream` are hashed by instance
+  - Fixed collisions between objects from other realms, like iframes and `node:vm`
+  - Fixed collisions between different classes with the same `toString()` result, between
+    arrays with holes at the end and between Maps or Sets with fields
+  - `Blob`, `File`, `Promise`, `Request`, `Response`, `ReadableStream` and
+    `WritableStream` are hashed by instance
   - Removed the internal `seen` parameter from `hash()`
 
 ## 2.0.0

@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 
 import { URLSearchParams } from 'node:url';
+import { runInNewContext } from 'node:vm';
 import { hash } from '../src';
 
 const repeatedA = { a: 1 };
@@ -249,7 +250,41 @@ export const values = [
   new File(['x'], 'a.txt'),
   new File(['y'], 'a.txt'),
   new Blob(['x']).stream(),
-  new Blob(['y']).stream()
+  new Blob(['y']).stream(),
+  new Request('http://a/'),
+  new Request('http://b/'),
+  new Response('a'),
+  new Response('b'),
+  Promise.resolve(1),
+  Promise.resolve(2),
+  new WritableStream(),
+  new WritableStream(),
+
+  // Objects from other realms
+  runInNewContext('({ user: 1 })'),
+  runInNewContext('({ user: 2 })'),
+  runInNewContext('[[1], 2]'),
+  runInNewContext('[1, [2]]'),
+  runInNewContext('new Date(4)'),
+  runInNewContext('new Date(5)'),
+
+  // Same string representation
+  new Number(1),
+  new String('1'),
+  ['ab', 'c'],
+  ['a', 'bc'],
+
+  // Collections with fields
+  Object.assign(new Map([[1, 1]]), { field: 1 }),
+  Object.assign(new Map([[1, 2]]), { field: 1 }),
+  Object.assign(new Map([[1, 2]]), { field: 2 }),
+
+  // Array holes
+  new Array(1),
+  new Array(2),
+
+  { constructor: 1 },
+  Object.assign(Object.create(null), { constructor: 1 })
 ];
 
 // Adds self reference

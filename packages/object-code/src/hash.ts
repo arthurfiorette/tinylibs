@@ -18,7 +18,9 @@ const BYTES = 13;
 const INSTANCE = 14;
 const REFERENCE = 15;
 const OBJECT = 16;
-const STRINGIFIED = 17;
+const ARRAY = 17;
+const COLLECTION = 18;
+const STRINGIFIED = 19;
 
 const constructorHashes = new WeakMap<object, number>();
 
@@ -30,8 +32,9 @@ const constructorHashes = new WeakMap<object, number>();
  *
  * **Note**: Symbols uniqueness are not guaranteed, as they are transformed to strings.
  *
- * **Note**: `Blob`, `File` and `ReadableStream` contents cannot be read synchronously, so
- * they are hashed by instance. Their hashes are different in each process.
+ * **Note**: `Blob`, `File`, `Promise`, `Request`, `Response` and web streams cannot be
+ * read synchronously, so they are hashed by instance. Their hashes are different in each
+ * process.
  *
  * @example
  *
@@ -113,31 +116,27 @@ function writeNumber(hasher: Hasher, val: number): void {
 }
 
 function writeObject(hasher: Hasher, val: object): void {
-  if (val instanceof Date) {
-    hasher.int(DATE);
-    writeNumber(hasher, val.getTime());
-    return;
-  }
+  const isArray = Array.isArray(val);
 
-  if (val.constructor !== Object && !Array.isArray(val) && writeBinary(hasher, val)) {
+  if (!isArray && val.constructor !== Object && writeNative(hasher, val)) {
     return;
   }
 
   const keys = Object.keys(val);
-  const hasEntries = keys.length === 0 && typeof (val as any).entries === 'function';
+  const hasEntries =
+    !isArray &&
+    typeof (val as any).entries === 'function' &&
+    // Other classes with fields may have an unrelated entries method
+    (keys.length === 0 || val instanceof Map || val instanceof Set);
 
-  if (
-    !hasEntries &&
-    // Null prototype objects do not have a toString
-    typeof val.toString === 'function' &&
-    val.toString !== Object.prototype.toString &&
-    val.toString !== Array.prototype.toString
-  ) {
+  if (!isArray && !hasEntries && hasCustomToString(val)) {
     hasher.int(STRINGIFIED);
+    writeConstructor(hasher, val);
     hasher.string(stringify(val));
     return;
   }
 
+  hasher.seen ??= new Map();
   const reference = hasher.seen.get(val);
 
   // Avoids infinite loops on circular references
@@ -148,10 +147,13 @@ function writeObject(hasher: Hasher, val: object): void {
   }
 
   hasher.seen.set(val, hasher.seen.size);
-  hasher.int(OBJECT);
+  hasher.int(isArray ? ARRAY : hasEntries ? COLLECTION : OBJECT);
   writeConstructor(hasher, val);
 
-  if (hasEntries) {
+  if (isArray) {
+    // Holes at the end do not have keys
+    hasher.int(val.length);
+  } else if (hasEntries) {
     // Map, Set, FormData, URLSearchParams, etc.
     const pairs: [unknown, unknown][] = Array.from((val as any).entries());
     pairs.sort(sortPairsByKey);
@@ -162,8 +164,6 @@ function writeObject(hasher: Hasher, val: object): void {
       write(hasher, key);
       write(hasher, value);
     }
-
-    return;
   }
 
   keys.sort();
@@ -176,44 +176,85 @@ function writeObject(hasher: Hasher, val: object): void {
   }
 }
 
-/** Returns false if the value is not binary data. */
-function writeBinary(hasher: Hasher, val: object): boolean {
+/** Writes built-in objects that hide their contents. Returns false for any other value. */
+function writeNative(hasher: Hasher, val: object): boolean {
   if (ArrayBuffer.isView(val)) {
-    // Reading the length or offset of a DataView over a detached buffer throws
-    const length = val.buffer.byteLength && val.byteLength;
-
     hasher.int(BYTES);
     writeConstructor(hasher, val);
-    hasher.bytes(val.buffer, length && val.byteOffset, length);
+
+    try {
+      hasher.bytes(new DataView(val.buffer, val.byteOffset, val.byteLength));
+    } catch {
+      // The buffer was detached or became smaller than the view
+      hasher.int(NULL);
+    }
+
     return true;
   }
 
-  // instanceof fails for values from other realms and for globals missing at runtime
-  switch (Object.prototype.toString.call(val)) {
-    case '[object ArrayBuffer]':
-    case '[object SharedArrayBuffer]':
-      hasher.int(BYTES);
-      writeConstructor(hasher, val);
-      hasher.bytes(val as ArrayBuffer, 0, (val as ArrayBuffer).byteLength);
-      return true;
+  // Tags can be faked by proxies and classes, which throw when used as the real object
+  try {
+    // instanceof fails for values from other realms and for globals missing at runtime
+    switch (Object.prototype.toString.call(val)) {
+      case '[object Date]': {
+        const time = Date.prototype.getTime.call(val);
+        hasher.int(DATE);
+        writeNumber(hasher, time);
+        return true;
+      }
 
-    case '[object Blob]':
-    case '[object File]':
-    case '[object ReadableStream]':
-      hasher.int(INSTANCE);
-      hasher.float(instanceId(val));
-      return true;
+      case '[object ArrayBuffer]':
+      case '[object SharedArrayBuffer]': {
+        const view = new DataView(val as ArrayBuffer);
+        hasher.int(BYTES);
+        writeConstructor(hasher, val);
+        hasher.bytes(view);
+        return true;
+      }
 
-    default:
-      return false;
+      case '[object Blob]':
+      case '[object File]':
+      case '[object Promise]':
+      case '[object ReadableStream]':
+      case '[object Request]':
+      case '[object Response]':
+      case '[object WritableStream]':
+        hasher.int(INSTANCE);
+        hasher.float(instanceId(val));
+        return true;
+    }
+  } catch {}
+
+  return false;
+}
+
+/** Null prototype objects do not have a toString. */
+function hasCustomToString(val: object): boolean {
+  const method = val.toString;
+
+  if (
+    typeof method !== 'function' ||
+    method === Object.prototype.toString ||
+    method === Array.prototype.toString
+  ) {
+    return false;
   }
+
+  // Objects from other realms, like iframes and node:vm, have another Object.prototype
+  let root = Object.getPrototypeOf(val);
+
+  for (let next = root; next; next = Object.getPrototypeOf(next)) {
+    root = next;
+  }
+
+  return root?.toString !== method;
 }
 
 /** Differentiates objects with the same contents but different types. */
 function writeConstructor(hasher: Hasher, val: object): void {
-  const type = val.constructor;
+  // Read from the prototype because the object may have its own constructor property
+  const type = Object.getPrototypeOf(val)?.constructor;
 
-  // Null prototype objects or a property named constructor, which is written with its keys
   if (typeof type !== 'function') {
     hasher.int(UNDEFINED);
     return;

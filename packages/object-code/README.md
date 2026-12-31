@@ -110,7 +110,7 @@ const myWeirdObject = {
 };
 
 const hash = hash(myWeirdObject);
-// -1352827948
+// 2765431116664503
 ```
 
 <br />
@@ -125,9 +125,12 @@ const hash = hash(myWeirdObject);
 - Objects and arrays are hashed recursively with circular reference detection
 - `ArrayBuffer`, `SharedArrayBuffer`, `DataView`, typed arrays and `Buffer` are hashed by
   their type and bytes
-- `Blob`, `File` and `ReadableStream` cannot be read synchronously, so they are hashed by
-  instance. The same instance always has the same hash, but two instances with equal
-  contents do not, and their hashes change in each process
+- `Blob`, `File`, `Promise`, `Request`, `Response` and web streams cannot be read
+  synchronously, so they are hashed by instance. The same instance always has the same
+  hash, but two instances with equal contents do not, and their hashes change in each
+  process
+- Objects with a custom `toString`, like `Error` and `URL`, are hashed by their class and
+  string. Other properties are ignored
 
 ### Collision Probability
 
@@ -137,7 +140,9 @@ With 1 million different values, the chance of any collision is around **0.006%*
 Use a 64-bit column (like `BIGINT`) to store it in a database.
 
 **Note**: This is a **non-cryptographic** hash function optimized for speed. Don't use it
-for security purposes like password hashing or data integrity verification.
+for security purposes like password hashing or data integrity verification. Collisions can
+be created on purpose, so don't use it as the only key of a cache shared between users who
+control the hashed values.
 
 <br />
 

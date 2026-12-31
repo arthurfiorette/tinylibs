@@ -25,8 +25,8 @@ it('returns non-negative safe integers', () => {
 it('does not collide on similar objects', () => {
   const hashes = new Set<number>();
 
-  for (let page = 0; page < 1000; page++) {
-    for (let size = 0; size < 200; size++) {
+  for (let page = 0; page < 200; page++) {
+    for (let size = 0; size < 1000; size++) {
       hashes.add(hash({ url: '/items', params: { page, size } }));
     }
   }
@@ -41,10 +41,35 @@ it('hashes equal bytes equally at any offset', () => {
   expect(hash(unaligned)).toBe(hash(new Uint8Array(bytes)));
 });
 
-it('hashes detached buffers', () => {
-  const buffer = new ArrayBuffer(8);
-  const values = [buffer, new Uint8Array(buffer, 4), new DataView(buffer, 4)];
-  structuredClone(buffer, { transfer: [buffer] });
+it('ignores the order of object keys', () => {
+  expect(hash({ a: 1, b: { c: 2, d: 3 } })).toBe(hash({ b: { d: 3, c: 2 }, a: 1 }));
+});
+
+it('does not throw on unusable or fake native objects', () => {
+  const detached = new ArrayBuffer(8);
+  const detachedViews = [new Uint8Array(detached, 4), new DataView(detached, 4)];
+  structuredClone(detached, { transfer: [detached] });
+
+  // Resizable buffers are not in the configured typescript lib
+  const resizable = new (ArrayBuffer as any)(8, { maxByteLength: 16 });
+  const outOfBounds = [new Uint8Array(resizable, 4, 4), new DataView(resizable, 4, 4)];
+  resizable.resize(2);
+
+  const values = [
+    detached,
+    ...detachedViews,
+    ...outOfBounds,
+    new Proxy(new ArrayBuffer(2), {}),
+    ArrayBuffer.prototype,
+    new (class {
+      [Symbol.toStringTag] = 'ArrayBuffer';
+    })(),
+    new (class {
+      get [Symbol.toStringTag](): string {
+        throw new Error();
+      }
+    })()
+  ];
 
   for (const val of values) {
     expect(() => hash(val)).not.toThrow();

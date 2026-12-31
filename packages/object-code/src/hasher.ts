@@ -10,8 +10,8 @@ export class Hasher {
   private a = 0xdeadbeef | 0;
   private b = 0x41c6ce57 | 0;
 
-  /** Objects already written, by order of appearance. */
-  readonly seen = new Map<object, number>();
+  /** Objects already written, by order of appearance. Not needed by primitives. */
+  seen?: Map<object, number>;
 
   /** Writes a 32-bit integer. */
   int(value: number): void {
@@ -45,17 +45,12 @@ export class Hasher {
     }
   }
 
-  bytes(buffer: ArrayBufferLike, offset: number, length: number): void {
-    this.int(length);
-
-    // DataView cannot be created over detached buffers, which always have no length
-    if (length === 0) {
-      return;
-    }
-
-    // Int32Array would be simpler but it requires aligned offsets
-    const view = new DataView(buffer, offset, length);
+  /** Receives a DataView because Int32Array requires aligned offsets. */
+  bytes(view: DataView): void {
+    const length = view.byteLength;
     const tail = length - (length % 4);
+
+    this.int(length);
 
     for (let i = 0; i < tail; i += 4) {
       this.int(view.getInt32(i, true));
