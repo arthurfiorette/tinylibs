@@ -4,6 +4,9 @@
 import { URLSearchParams } from 'node:url';
 import { hash } from '../src';
 
+const repeatedA = { a: 1 };
+const repeatedB = { b: 1 };
+
 /** All values in this array MUST return an different hashcode. */
 export const values = [
   // Symbols
@@ -194,7 +197,59 @@ export const values = [
     fd.append('a', '1');
     fd.append('b', '2');
     return fd;
-  })()
+  })(),
+  ...['x', 'y'].map((content) => {
+    const fd = new FormData();
+    fd.append('file', new File([content], 'a.txt'));
+    return fd;
+  }),
+
+  // Numbers that are equal when truncated to 32 bits
+  1.1,
+  1.9,
+  1 + 2 ** 32,
+  { lat: 1.1 },
+  { lat: 1.9 },
+
+  // Null prototype objects
+  Object.assign(Object.create(null), { a: 1 }),
+  Object.assign(Object.create(null), { a: 2 }),
+
+  {
+    toString() {
+      throw new Error();
+    }
+  },
+
+  // Repeated references
+  [repeatedA, repeatedB, repeatedA],
+  [repeatedA, repeatedB, repeatedB],
+
+  // Binary, the last ones are invalid UTF-8
+  new Uint8Array([1]),
+  new Uint8Array([2]),
+  new Uint8Array([1, 0]),
+  new Uint8Array([1, 2, 3, 4, 5]),
+  new Uint8Array([1, 2, 3, 4, 6]),
+  new Int8Array([1]),
+  new Uint8Array([1]).buffer,
+  new Uint8Array([2]).buffer,
+  new SharedArrayBuffer(1),
+  new SharedArrayBuffer(2),
+  new DataView(new Uint8Array([1]).buffer),
+  new DataView(new Uint8Array([2]).buffer),
+  Buffer.from([0xff]),
+  Buffer.from([0xfe]),
+
+  // Contents that cannot be read synchronously
+  new Blob(['x']),
+  new Blob(['y']),
+  { file: new Blob(['x']) },
+  { file: new Blob(['y']) },
+  new File(['x'], 'a.txt'),
+  new File(['y'], 'a.txt'),
+  new Blob(['x']).stream(),
+  new Blob(['y']).stream()
 ];
 
 // Adds self reference

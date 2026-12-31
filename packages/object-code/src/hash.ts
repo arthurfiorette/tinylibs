@@ -1,12 +1,37 @@
-import { mix, normalizeNumber, sortNumbers, sortPairsByKey } from './util';
+import { Hasher } from './hasher';
+import { instanceId, sortPairsByKey, stringify } from './util';
+
+// Written before each value so different types never share the same sequence
+const UNDEFINED = 1;
+const NULL = 2;
+const TRUE = 3;
+const FALSE = 4;
+const INTEGER = 5;
+const FLOAT = 6;
+const NAN = 7;
+const STRING = 8;
+const BIGINT = 9;
+const SYMBOL = 10;
+const FUNCTION = 11;
+const DATE = 12;
+const BYTES = 13;
+const INSTANCE = 14;
+const REFERENCE = 15;
+const OBJECT = 16;
+const STRINGIFIED = 17;
+
+const constructorHashes = new WeakMap<object, number>();
 
 /**
- * Hashes a given value into a unique number.
+ * Hashes a given value into a number.
  *
  * This function accepts **ANY** kind of value, like `functions`, `classes`, `objects` and
  * so on.
  *
  * **Note**: Symbols uniqueness are not guaranteed, as they are transformed to strings.
+ *
+ * **Note**: `Blob`, `File` and `ReadableStream` contents cannot be read synchronously, so
+ * they are hashed by instance. Their hashes are different in each process.
  *
  * @example
  *
@@ -21,106 +46,187 @@ import { mix, normalizeNumber, sortNumbers, sortPairsByKey } from './util';
  * ```
  *
  * @param val The value to be hashed
- * @returns The signed integer result from the provided value
+ * @returns A non-negative safe integer (53 bits) from the provided value
  * @see https://tinylibs.js.org/packages/object-code/
  */
-export function hash(val: unknown, seen?: WeakSet<object>): number {
-  let h = 5381; // DJB2 seed
+export function hash(val: unknown): number {
+  const hasher = new Hasher();
+  write(hasher, val);
+  return hasher.digest();
+}
 
-  // Handle objects and array-like structures
-  if (typeof val === 'object' && val !== null) {
-    const hasEntries = typeof (val as any).entries === 'function';
-    const hasEnumerableKeys = Object.keys(val).length > 0;
-    const shouldHashAsObject =
-      val.toString === Object.prototype.toString ||
-      val.toString === Array.prototype.toString;
+function write(hasher: Hasher, val: unknown): void {
+  switch (typeof val) {
+    case 'undefined':
+      hasher.int(UNDEFINED);
+      break;
 
-    // Hash objects with enumerable keys OR entries() method (Map, Set, FormData, etc.)
-    if (shouldHashAsObject || (hasEntries && !hasEnumerableKeys)) {
-      if (!seen) {
-        seen = new WeakSet();
+    case 'boolean':
+      hasher.int(val ? TRUE : FALSE);
+      break;
+
+    case 'number':
+      writeNumber(hasher, val);
+      break;
+
+    case 'string':
+      hasher.int(STRING);
+      hasher.string(val);
+      break;
+
+    case 'bigint':
+      hasher.int(BIGINT);
+      hasher.string(stringify(val));
+      break;
+
+    case 'symbol':
+      hasher.int(SYMBOL);
+      hasher.string(stringify(val));
+      break;
+
+    case 'function':
+      hasher.int(FUNCTION);
+      hasher.string(stringify(val));
+      break;
+
+    default:
+      if (val === null) {
+        hasher.int(NULL);
+      } else {
+        writeObject(hasher, val as object);
       }
-      seen.add(val);
-
-      // Get key-value pairs: use entries() for special objects, Object.keys() for regular ones
-      const pairs: [unknown, unknown][] =
-        hasEntries && !hasEnumerableKeys
-          ? Array.from((val as any).entries())
-          : Object.keys(val)
-              .sort(sortNumbers)
-              .map((key) => [key, val[key as keyof typeof val]]);
-
-      // Sort by key for consistent hashing (only needed for entries() path)
-      if (hasEntries && !hasEnumerableKeys) {
-        pairs.sort(sortPairsByKey);
-      }
-
-      // Hash all key-value pairs
-      for (let i = 0; i < pairs.length; i++) {
-        const [key, value] = pairs[i]!;
-
-        h = mix(h, hash(key, seen));
-
-        // Track circular references for object values
-        if (
-          typeof value === 'object' &&
-          value !== null &&
-          (value.toString === Object.prototype.toString ||
-            value.toString === Array.prototype.toString)
-        ) {
-          if (seen.has(value)) {
-            continue;
-          }
-          seen.add(value);
-        }
-
-        h = mix(h, hash(value, seen));
-      }
-
-      // Hash the constructor for type differentiation
-      h = mix(h, hash(val.constructor, seen));
-
-      return h;
-    }
   }
+}
 
-  // Hash primitives efficiently - avoid string concatenation overhead
-  const type = typeof val;
-
-  // Hash the type first to differentiate types
-  for (let i = 0; i < type.length; i++) {
-    h = mix(h, type.charCodeAt(i));
+function writeNumber(hasher: Hasher, val: number): void {
+  // Also makes -0 equal to 0
+  if ((val | 0) === val) {
+    hasher.int(INTEGER);
+    hasher.int(val);
+  } else if (Number.isNaN(val)) {
+    // NaN has many bit representations
+    hasher.int(NAN);
+  } else {
+    hasher.int(FLOAT);
+    hasher.float(val);
   }
+}
 
+function writeObject(hasher: Hasher, val: object): void {
   if (val instanceof Date) {
-    // Hash dates by their numeric timestamp directly
-    return mix(h, val.getTime());
+    hasher.int(DATE);
+    writeNumber(hasher, val.getTime());
+    return;
   }
 
-  if (type === 'number') {
-    // Normalize special numbers to prevent collisions
-    return mix(h, normalizeNumber(val as number));
+  if (val.constructor !== Object && !Array.isArray(val) && writeBinary(hasher, val)) {
+    return;
   }
 
-  if (type === 'boolean') {
-    // Hash booleans as distinct values
-    return mix(h, val ? 1 : 0);
+  const keys = Object.keys(val);
+  const hasEntries = keys.length === 0 && typeof (val as any).entries === 'function';
+
+  if (
+    !hasEntries &&
+    // Null prototype objects do not have a toString
+    typeof val.toString === 'function' &&
+    val.toString !== Object.prototype.toString &&
+    val.toString !== Array.prototype.toString
+  ) {
+    hasher.int(STRINGIFIED);
+    hasher.string(stringify(val));
+    return;
   }
 
-  // For other types, get string representation
-  let toHash: string;
+  const reference = hasher.seen.get(val);
 
-  // Handles null prototype objects and symbols
-  try {
-    toHash = String(val);
-  } catch {
-    toHash = Object.prototype.toString.call(val);
+  // Avoids infinite loops on circular references
+  if (reference !== undefined) {
+    hasher.int(REFERENCE);
+    hasher.int(reference);
+    return;
   }
 
-  // Hash the string representation
-  for (let i = 0; i < toHash.length; i++) {
-    h = mix(h, toHash.charCodeAt(i));
+  hasher.seen.set(val, hasher.seen.size);
+  hasher.int(OBJECT);
+  writeConstructor(hasher, val);
+
+  if (hasEntries) {
+    // Map, Set, FormData, URLSearchParams, etc.
+    const pairs: [unknown, unknown][] = Array.from((val as any).entries());
+    pairs.sort(sortPairsByKey);
+    hasher.int(pairs.length);
+
+    for (let i = 0; i < pairs.length; i++) {
+      const [key, value] = pairs[i]!;
+      write(hasher, key);
+      write(hasher, value);
+    }
+
+    return;
   }
 
-  return h;
+  keys.sort();
+  hasher.int(keys.length);
+
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i]!;
+    hasher.string(key);
+    write(hasher, val[key as keyof typeof val]);
+  }
+}
+
+/** Returns false if the value is not binary data. */
+function writeBinary(hasher: Hasher, val: object): boolean {
+  if (ArrayBuffer.isView(val)) {
+    // Reading the length or offset of a DataView over a detached buffer throws
+    const length = val.buffer.byteLength && val.byteLength;
+
+    hasher.int(BYTES);
+    writeConstructor(hasher, val);
+    hasher.bytes(val.buffer, length && val.byteOffset, length);
+    return true;
+  }
+
+  // instanceof fails for values from other realms and for globals missing at runtime
+  switch (Object.prototype.toString.call(val)) {
+    case '[object ArrayBuffer]':
+    case '[object SharedArrayBuffer]':
+      hasher.int(BYTES);
+      writeConstructor(hasher, val);
+      hasher.bytes(val as ArrayBuffer, 0, (val as ArrayBuffer).byteLength);
+      return true;
+
+    case '[object Blob]':
+    case '[object File]':
+    case '[object ReadableStream]':
+      hasher.int(INSTANCE);
+      hasher.float(instanceId(val));
+      return true;
+
+    default:
+      return false;
+  }
+}
+
+/** Differentiates objects with the same contents but different types. */
+function writeConstructor(hasher: Hasher, val: object): void {
+  const type = val.constructor;
+
+  // Null prototype objects or a property named constructor, which is written with its keys
+  if (typeof type !== 'function') {
+    hasher.int(UNDEFINED);
+    return;
+  }
+
+  let typeHash = constructorHashes.get(type);
+
+  // Cached because the source code of a class is usually much larger than its instances
+  if (typeHash === undefined) {
+    typeHash = hash(type);
+    constructorHashes.set(type, typeHash);
+  }
+
+  hasher.int(FUNCTION);
+  hasher.float(typeHash);
 }

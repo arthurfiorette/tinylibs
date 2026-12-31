@@ -15,10 +15,65 @@ it('supports all values', () => {
   expect(hashes.size).toBe(values.length);
 });
 
-it('tests if the return type are numbers', () => {
+it('returns non-negative safe integers', () => {
   for (const val of values) {
-    expect(typeof hash(val)).toBe('number');
+    expect(Number.isSafeInteger(hash(val))).toBe(true);
+    expect(hash(val)).toBeGreaterThanOrEqual(0);
   }
+});
+
+it('does not collide on similar objects', () => {
+  const hashes = new Set<number>();
+
+  for (let page = 0; page < 1000; page++) {
+    for (let size = 0; size < 200; size++) {
+      hashes.add(hash({ url: '/items', params: { page, size } }));
+    }
+  }
+
+  expect(hashes.size).toBe(200_000);
+});
+
+it('hashes equal bytes equally at any offset', () => {
+  const bytes = [1, 2, 3, 4, 5, 6, 7];
+  const unaligned = new Uint8Array([0, ...bytes, 0]).subarray(1, 8);
+
+  expect(hash(unaligned)).toBe(hash(new Uint8Array(bytes)));
+});
+
+it('hashes detached buffers', () => {
+  const buffer = new ArrayBuffer(8);
+  const values = [buffer, new Uint8Array(buffer, 4), new DataView(buffer, 4)];
+  structuredClone(buffer, { transfer: [buffer] });
+
+  for (const val of values) {
+    expect(() => hash(val)).not.toThrow();
+  }
+});
+
+it('does not repeat blob hashes between processes', () => {
+  const hashes = new Set<number>();
+
+  for (let i = 0; i < 2; i++) {
+    jest.isolateModules(() => {
+      hashes.add(require('../src').hash(new Blob(['x'])));
+    });
+  }
+
+  expect(hashes.size).toBe(2);
+});
+
+it('respects the order of repeated FormData fields', () => {
+  const build = (...entries: [string, string][]) => {
+    const form = new FormData();
+    for (const [key, value] of entries) form.append(key, value);
+    return hash(form);
+  };
+
+  const expected = build(['a', '1'], ['a', '2'], ['b', '3']);
+
+  expect(build(['b', '3'], ['a', '1'], ['a', '2'])).toBe(expected);
+  expect(build(['a', '2'], ['a', '1'], ['b', '3'])).not.toBe(expected);
 });
 
 it('expects the same return for the same call', () => {
