@@ -1,3 +1,5 @@
+export const getTag = (val: unknown): string => Object.prototype.toString.call(val);
+
 /** Equal keys must return 0 to keep the order of repeated FormData fields. */
 export function sortPairsByKey(a: [unknown, unknown], b: [unknown, unknown]) {
   const keyA = stringify(a[0]);
@@ -11,25 +13,20 @@ export function stringify(val: unknown): string {
   try {
     return String(val);
   } catch {
-    return Object.prototype.toString.call(val);
+    return getTag(val);
   }
 }
 
-const instanceIds = new WeakMap<object, number>();
+const cache = new WeakMap<object, number>();
 
-/**
- * Identifies objects whose contents cannot be read synchronously.
- *
- * Ids are random because hashes may be persisted, and a counter would repeat the same ids
- * in every process.
- */
-export function instanceId(val: object): number {
-  let id = instanceIds.get(val);
+/** Creates a number for the object only once. */
+export function memoize(val: object, create: (val: object) => number): number {
+  let result = cache.get(val);
 
-  if (id === undefined) {
-    id = Math.random();
-    instanceIds.set(val, id);
+  if (result === undefined) {
+    result = create(val);
+    cache.set(val, result);
   }
 
-  return id;
+  return result;
 }

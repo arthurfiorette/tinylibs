@@ -24,39 +24,41 @@ export class Hasher {
 
   /** Writes all 64 bits, as bitwise operators would drop decimals and high bits. */
   float(value: number): void {
-    float.setFloat64(0, value, true);
-    this.int(float.getInt32(0, true));
-    this.int(float.getInt32(4, true));
+    float.setFloat64(0, value);
+    this.int(float.getInt32(0));
+    this.int(float.getInt32(4));
   }
 
   string(value: string): void {
-    // Without the length, adjacent strings could shift characters between each other
-    this.int(value.length);
+    const length = value.length;
+    let i = 1;
 
-    const tail = value.length - (value.length % 2);
+    // Without the length, adjacent strings could shift characters between each other
+    this.int(length);
 
     // Characters have 16 bits, so two of them fit in each write
-    for (let i = 0; i < tail; i += 2) {
-      this.int(value.charCodeAt(i) | (value.charCodeAt(i + 1) << 16));
+    for (; i < length; i += 2) {
+      this.int(value.charCodeAt(i - 1) | (value.charCodeAt(i) << 16));
     }
 
-    if (tail < value.length) {
-      this.int(value.charCodeAt(tail));
+    // Reading out of bounds in the loop would make it twice as slow
+    if (i === length) {
+      this.int(value.charCodeAt(i - 1));
     }
   }
 
   /** Receives a DataView because Int32Array requires aligned offsets. */
   bytes(view: DataView): void {
     const length = view.byteLength;
-    const tail = length - (length % 4);
+    let i = 0;
 
     this.int(length);
 
-    for (let i = 0; i < tail; i += 4) {
-      this.int(view.getInt32(i, true));
+    for (; i + 4 <= length; i += 4) {
+      this.int(view.getInt32(i));
     }
 
-    for (let i = tail; i < length; i++) {
+    for (; i < length; i++) {
       this.int(view.getUint8(i));
     }
   }

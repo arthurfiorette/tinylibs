@@ -1,28 +1,18 @@
 import { Hasher } from './hasher';
-import { instanceId, sortPairsByKey, stringify } from './util';
+import { getTag, memoize, sortPairsByKey, stringify } from './util';
 
 // Written before each value so different types never share the same sequence
-const UNDEFINED = 1;
-const NULL = 2;
-const TRUE = 3;
-const FALSE = 4;
-const INTEGER = 5;
-const FLOAT = 6;
-const NAN = 7;
-const STRING = 8;
-const BIGINT = 9;
-const SYMBOL = 10;
-const FUNCTION = 11;
-const DATE = 12;
-const BYTES = 13;
-const INSTANCE = 14;
-const REFERENCE = 15;
-const OBJECT = 16;
-const ARRAY = 17;
-const COLLECTION = 18;
-const STRINGIFIED = 19;
-
-const constructorHashes = new WeakMap<object, number>();
+const INTEGER = 1;
+const FLOAT = 2;
+const STRING = 3;
+const PRIMITIVE = 4;
+const DATE = 5;
+const BYTES = 6;
+const INSTANCE = 7;
+const REFERENCE = 8;
+const OBJECT = 9;
+const COLLECTION = 10;
+const STRINGIFIED = 11;
 
 /**
  * Hashes a given value into a number.
@@ -58,45 +48,17 @@ export function hash(val: unknown): number {
 }
 
 function write(hasher: Hasher, val: unknown): void {
-  switch (typeof val) {
-    case 'undefined':
-      hasher.int(UNDEFINED);
-      break;
-
-    case 'boolean':
-      hasher.int(val ? TRUE : FALSE);
-      break;
-
-    case 'number':
-      writeNumber(hasher, val);
-      break;
-
-    case 'string':
-      hasher.int(STRING);
-      hasher.string(val);
-      break;
-
-    case 'bigint':
-      hasher.int(BIGINT);
-      hasher.string(stringify(val));
-      break;
-
-    case 'symbol':
-      hasher.int(SYMBOL);
-      hasher.string(stringify(val));
-      break;
-
-    case 'function':
-      hasher.int(FUNCTION);
-      hasher.string(stringify(val));
-      break;
-
-    default:
-      if (val === null) {
-        hasher.int(NULL);
-      } else {
-        writeObject(hasher, val as object);
-      }
+  if (typeof val === 'string') {
+    hasher.int(STRING);
+    hasher.string(val);
+  } else if (typeof val === 'number') {
+    writeNumber(hasher, val);
+  } else if (typeof val === 'object' && val) {
+    writeObject(hasher, val);
+  } else {
+    hasher.int(PRIMITIVE);
+    hasher.string(typeof val);
+    hasher.string(stringify(val));
   }
 }
 
@@ -105,12 +67,10 @@ function writeNumber(hasher: Hasher, val: number): void {
   if ((val | 0) === val) {
     hasher.int(INTEGER);
     hasher.int(val);
-  } else if (Number.isNaN(val)) {
-    // NaN has many bit representations
-    hasher.int(NAN);
   } else {
     hasher.int(FLOAT);
-    hasher.float(val);
+    // NaN has many bit representations, and 0 is always an integer
+    hasher.float(val || 0);
   }
 }
 
@@ -123,7 +83,7 @@ function writeObject(hasher: Hasher, val: object): void {
 
   const keys = Object.keys(val);
   const hasEntries =
-    !isArray && keys.length === 0 && typeof (val as any).entries === 'function';
+    !isArray && !keys.length && typeof (val as any).entries === 'function';
 
   if (!isArray && !hasEntries && val.toString !== Object.prototype.toString) {
     const string = stringify(val);
@@ -137,7 +97,7 @@ function writeObject(hasher: Hasher, val: object): void {
     }
   }
 
-  hasher.seen ??= new Map();
+  hasher.seen ||= new Map();
   const reference = hasher.seen.get(val);
 
   // Avoids infinite loops on circular references
@@ -148,26 +108,29 @@ function writeObject(hasher: Hasher, val: object): void {
   }
 
   hasher.seen.set(val, hasher.seen.size);
-  hasher.int(isArray ? ARRAY : hasEntries ? COLLECTION : OBJECT);
+  hasher.int(hasEntries ? COLLECTION : OBJECT);
   writeConstructor(hasher, val);
+
+  if (hasEntries) {
+    // Map, Set, FormData, URLSearchParams, etc.
+    const pairs: [unknown, unknown][] = Array.from((val as any).entries());
+    hasher.int(pairs.length);
+
+    pairs.sort(sortPairsByKey).forEach((pair) => {
+      write(hasher, pair[0]);
+      write(hasher, pair[1]);
+    });
+
+    return;
+  }
 
   if (isArray) {
     // Holes at the end do not have keys
     hasher.int(val.length);
-  } else if (hasEntries) {
-    // Map, Set, FormData, URLSearchParams, etc.
-    const pairs: [unknown, unknown][] = Array.from((val as any).entries());
-    pairs.sort(sortPairsByKey);
-    hasher.int(pairs.length);
-
-    for (let i = 0; i < pairs.length; i++) {
-      const [key, value] = pairs[i]!;
-      write(hasher, key);
-      write(hasher, value);
-    }
+  } else {
+    keys.sort();
   }
 
-  keys.sort();
   hasher.int(keys.length);
 
   for (let i = 0; i < keys.length; i++) {
@@ -178,40 +141,39 @@ function writeObject(hasher: Hasher, val: object): void {
 }
 
 /** Writes built-in objects that hide their contents. Returns false for any other value. */
-function writeNative(hasher: Hasher, val: object): boolean {
+function writeNative(hasher: Hasher, val: any): boolean {
   // Detached buffers and objects with a fake tag throw before anything is written
   try {
     // instanceof fails for values from other realms and for globals missing at runtime
-    const tag = Object.prototype.toString.call(val);
+    const tag = getTag(val);
+    const isView = ArrayBuffer.isView(val);
 
     if (tag === '[object Date]') {
-      const time = Date.prototype.getTime.call(val);
+      const time = val.getTime();
       hasher.int(DATE);
       writeConstructor(hasher, val);
       writeNumber(hasher, time);
-      return true;
-    }
-
-    if (/ (Blob|File|ReadableStream)]/.test(tag)) {
-      hasher.int(INSTANCE);
-      hasher.float(instanceId(val));
-      return true;
-    }
-
-    const isView = ArrayBuffer.isView(val);
-
-    if (isView || tag.endsWith('ArrayBuffer]')) {
-      const view = isView
-        ? new DataView(val.buffer, val.byteOffset, val.byteLength)
-        : new DataView(val as ArrayBuffer);
+    } else if (isView || tag.endsWith('ArrayBuffer]')) {
+      const view = new DataView(
+        isView ? val.buffer : val,
+        val.byteOffset,
+        val.byteLength
+      );
       hasher.int(BYTES);
       writeConstructor(hasher, val);
       hasher.bytes(view);
-      return true;
+    } else if (/ (Blob|File|ReadableStream)]/.test(tag)) {
+      hasher.int(INSTANCE);
+      // A counter would repeat the same ids in every process, but hashes may be persisted
+      hasher.float(memoize(val, Math.random));
+    } else {
+      return false;
     }
-  } catch {}
 
-  return false;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Differentiates objects with the same contents but different types. */
@@ -219,19 +181,6 @@ function writeConstructor(hasher: Hasher, val: object): void {
   // Read from the prototype because the object may have its own constructor property
   const type = Object.getPrototypeOf(val)?.constructor;
 
-  if (typeof type !== 'function') {
-    hasher.int(UNDEFINED);
-    return;
-  }
-
-  let typeHash = constructorHashes.get(type);
-
-  // Cached because the source code of a class is usually much larger than its instances
-  if (typeHash === undefined) {
-    typeHash = hash(type);
-    constructorHashes.set(type, typeHash);
-  }
-
-  hasher.int(FUNCTION);
-  hasher.float(typeHash);
+  // Memoized because the source code of a class is usually much larger than its instances
+  hasher.float(typeof type === 'function' ? memoize(type, hash) : 0);
 }

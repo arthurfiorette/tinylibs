@@ -110,7 +110,7 @@ const myWeirdObject = {
 };
 
 const hash = hash(myWeirdObject);
-// 1099724624652759
+// 2884421775257819
 ```
 
 <br />
