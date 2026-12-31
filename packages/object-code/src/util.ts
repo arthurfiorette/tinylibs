@@ -1,7 +1,18 @@
-/** Equal keys must return 0 to keep the order of repeated FormData fields. */
+/**
+ * Equal keys must return 0 to keep the order of repeated FormData fields.
+ *
+ * Object keys also keep their order. Sorting them by content would hash nested
+ * collections repeatedly and never end on circular ones.
+ */
 export function sortPairsByKey(a: [unknown, unknown], b: [unknown, unknown]) {
-  const keyA = stringify(a[0]);
-  const keyB = stringify(b[0]);
+  let keyA = stringify(a[0]);
+  let keyB = stringify(b[0]);
+
+  // Keys like 1 and '1' only differ by their type
+  if (keyA === keyB) {
+    keyA = typeof a[0];
+    keyB = typeof b[0];
+  }
 
   return keyA === keyB ? 0 : keyA > keyB ? 1 : -1;
 }

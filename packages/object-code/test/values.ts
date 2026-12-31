@@ -267,6 +267,23 @@ export const values = [
   runInNewContext('[1, [2]]'),
   runInNewContext('new Date(4)'),
   runInNewContext('new Date(5)'),
+  runInNewContext('Object.assign(new Map([[1, 3]]), { field: 1 })'),
+  runInNewContext('Object.assign(new Map([[1, 4]]), { field: 1 })'),
+  runInNewContext('Object.assign(new Set([1]), { field: 1 })'),
+  runInNewContext('Object.assign(new Set([2]), { field: 1 })'),
+
+  // Same time as another date
+  new (class extends Date {})(1),
+
+  // Has unrelated collection methods
+  { field: 1, has: () => true, entries: () => [1] },
+  {
+    field: 1,
+    entries: () => [1],
+    get [Symbol.toStringTag](): string {
+      throw new Error();
+    }
+  },
 
   // Same string representation
   new Number(1),
@@ -278,6 +295,13 @@ export const values = [
   Object.assign(new Map([[1, 1]]), { field: 1 }),
   Object.assign(new Map([[1, 2]]), { field: 1 }),
   Object.assign(new Map([[1, 2]]), { field: 2 }),
+  ...['1', '2'].map((value) => {
+    const fd = new FormData();
+    fd.append('a', value);
+    return Object.assign(fd, { field: 1 });
+  }),
+  Object.assign(new Headers({ a: '1' }), { field: 1 }),
+  Object.assign(new Headers({ a: '2' }), { field: 1 }),
 
   // Array holes
   new Array(1),

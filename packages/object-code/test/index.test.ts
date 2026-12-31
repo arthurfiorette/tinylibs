@@ -41,8 +41,9 @@ it('hashes equal bytes equally at any offset', () => {
   expect(hash(unaligned)).toBe(hash(new Uint8Array(bytes)));
 });
 
-it('ignores the order of object keys', () => {
+it('ignores the order of keys', () => {
   expect(hash({ a: 1, b: { c: 2, d: 3 } })).toBe(hash({ b: { d: 3, c: 2 }, a: 1 }));
+  expect(hash(new Set([1, '1', 2]))).toBe(hash(new Set([2, '1', 1])));
 });
 
 it('does not throw on unusable or fake native objects', () => {

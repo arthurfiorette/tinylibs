@@ -110,7 +110,7 @@ const myWeirdObject = {
 };
 
 const hash = hash(myWeirdObject);
-// 2765431116664503
+// 1099724624652759
 ```
 
 <br />
@@ -129,6 +129,7 @@ const hash = hash(myWeirdObject);
   synchronously, so they are hashed by instance. The same instance always has the same
   hash, but two instances with equal contents do not, and their hashes change in each
   process
+- The order of keys is ignored, except for objects used as `Map` keys or `Set` values
 - Objects with a custom `toString`, like `Error` and `URL`, are hashed by their class and
   string. Other properties are ignored
 

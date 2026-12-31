@@ -127,7 +127,7 @@ function writeObject(hasher: Hasher, val: object): void {
     !isArray &&
     typeof (val as any).entries === 'function' &&
     // Other classes with fields may have an unrelated entries method
-    (keys.length === 0 || val instanceof Map || val instanceof Set);
+    (keys.length === 0 || isCollection(val));
 
   if (!isArray && !hasEntries && hasCustomToString(val)) {
     hasher.int(STRINGIFIED);
@@ -199,6 +199,7 @@ function writeNative(hasher: Hasher, val: object): boolean {
       case '[object Date]': {
         const time = Date.prototype.getTime.call(val);
         hasher.int(DATE);
+        writeConstructor(hasher, val);
         writeNumber(hasher, time);
         return true;
       }
@@ -226,6 +227,28 @@ function writeNative(hasher: Hasher, val: object): boolean {
   } catch {}
 
   return false;
+}
+
+/** Other classes may have methods with the same names that do not return pairs. */
+function isCollection(val: object): boolean {
+  // These methods throw for any other object, but accept the ones from other realms
+  try {
+    Map.prototype.has.call(val, undefined);
+    return true;
+  } catch {}
+
+  try {
+    Set.prototype.has.call(val, undefined);
+    return true;
+  } catch {}
+
+  // May be missing at runtime or polyfilled
+  try {
+    const tag = Object.prototype.toString.call(val);
+    return tag === '[object FormData]' || tag === '[object Headers]';
+  } catch {
+    return false;
+  }
 }
 
 /** Null prototype objects do not have a toString. */
