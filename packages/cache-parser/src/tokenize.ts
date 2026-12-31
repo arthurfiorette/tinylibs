@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/restrict-template-expressions */
 import type { CacheControl } from './index';
-import { isDuration, isTruthy } from './util';
+import { isDuration, isTruthy, toDeltaSeconds } from './util';
 
 /**
  * Return an array of tokens from the header object.
@@ -37,15 +37,15 @@ export function tokenize(header?: CacheControl): string[] {
   }
 
   if (isDuration(header.maxAge)) {
-    tokens.push(`max-age=${header.maxAge}`);
+    tokens.push(`max-age=${toDeltaSeconds(header.maxAge)}`);
   }
 
   if (isDuration(header.maxStale)) {
-    tokens.push(`max-stale=${header.maxStale}`);
+    tokens.push(`max-stale=${toDeltaSeconds(header.maxStale)}`);
   }
 
   if (isDuration(header.minFresh)) {
-    tokens.push(`min-fresh=${header.minFresh}`);
+    tokens.push(`min-fresh=${toDeltaSeconds(header.minFresh)}`);
   }
 
   if (isTruthy(header.mustRevalidate)) {
@@ -85,15 +85,15 @@ export function tokenize(header?: CacheControl): string[] {
   }
 
   if (isDuration(header.sMaxAge)) {
-    tokens.push(`s-maxage=${header.sMaxAge}`);
+    tokens.push(`s-maxage=${toDeltaSeconds(header.sMaxAge)}`);
   }
 
   if (isDuration(header.staleIfError)) {
-    tokens.push(`stale-if-error=${header.staleIfError}`);
+    tokens.push(`stale-if-error=${toDeltaSeconds(header.staleIfError)}`);
   }
 
   if (isDuration(header.staleWhileRevalidate)) {
-    tokens.push(`stale-while-revalidate=${header.staleWhileRevalidate}`);
+    tokens.push(`stale-while-revalidate=${toDeltaSeconds(header.staleWhileRevalidate)}`);
   }
 
   return tokens;
