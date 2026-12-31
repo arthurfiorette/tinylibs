@@ -49,6 +49,11 @@ describe('tokenize() tests', () => {
     expect(zero).toHaveLength(1);
     expect(zero).toContain('max-age=0');
 
+    expect(tokenize({ maxAge: 60.5, sMaxAge: 1e21 })).toEqual([
+      'max-age=60',
+      's-maxage=2147483648'
+    ]);
+
     const negative = tokenize({ sMaxAge: -123 });
     expect(negative).toHaveLength(0);
 

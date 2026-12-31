@@ -1,10 +1,12 @@
 export function isDuration(val: unknown): boolean {
-  return (
-    (typeof val === 'string' || typeof val === 'number') &&
-    // biome-ignore lint/suspicious/noAssignInExpressions: to reduce one line
-    (val = Number(val)) >= 0 &&
-    (val as number) < Number.POSITIVE_INFINITY
-  );
+  return typeof val === 'string'
+    ? /^\d+$/.test(val)
+    : typeof val === 'number' && val >= 0 && val < Number.POSITIVE_INFINITY;
+}
+
+/** RFC 9111 section 1.2.2 requires overflowing values to be read as 2^31, not dropped. */
+export function toDeltaSeconds(val: unknown): number {
+  return Math.min(Math.floor(val as number), 2147483648);
 }
 
 export function isTruthy(val: unknown): boolean {
@@ -15,13 +17,18 @@ export function isTruthy(val: unknown): boolean {
   );
 }
 
+// Quoted values may contain commas: `private="set-cookie, authorization"`
+const DIRECTIVE = /([^,][^,=]*)(?:=\s*(?:"((?:\\.|[^"\\])*)"\s*(?=,|$)|([^,]*)))?/g;
+
 export function parseRawHeaders(headerStr: string): Record<string, string | true> {
   const headers: Record<string, string | true> = {};
-  const tokens = headerStr.toLowerCase().replace(/\s+/g, '').split(',');
+  const lower = headerStr.toLowerCase();
+  let match: RegExpExecArray | null;
 
-  for (const token of tokens) {
-    const split = token.split('=', 2) as [string, string];
-    headers[split[0]] = split[1] ?? true;
+  // biome-ignore lint/suspicious/noAssignInExpressions: fastest way to iterate matches
+  while ((match = DIRECTIVE.exec(lower))) {
+    // RFC 9111 section 4.2.1: the first occurrence of a duplicate directive is used
+    headers[match[1]!.trim()] ||= match[2] || match[3]?.trim() || true;
   }
 
   return headers;

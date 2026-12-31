@@ -1,8 +1,6 @@
 import type { CacheControl } from './index';
 import { cacheControlSymbol } from './internal';
-import { isDuration, isTruthy, parseRawHeaders } from './util';
-
-const number = Number;
+import { isDuration, isTruthy, parseRawHeaders, toDeltaSeconds } from './util';
 
 /**
  * Parses the Cache-Control header.
@@ -31,23 +29,26 @@ export function parse(headerStr?: string): CacheControl {
   const staleIfError = headers['stale-if-error'];
   const staleWhileRevalidate = headers['stale-while-revalidate'];
 
-  if (isTruthy(headers.immutable)) {
+  // RFC 8246 section 2: arguments of immutable must be ignored
+  if (headers.immutable) {
     header.immutable = true;
   }
 
   if (isDuration(maxAge)) {
-    header.maxAge = number(maxAge);
+    header.maxAge = toDeltaSeconds(maxAge);
   }
 
   if (isDuration(maxStale)) {
-    header.maxStale = number(maxStale);
+    header.maxStale = toDeltaSeconds(maxStale);
   }
 
   if (isDuration(minFresh)) {
-    header.minFresh = number(minFresh);
+    header.minFresh = toDeltaSeconds(minFresh);
   }
 
-  if (isTruthy(headers['must-revalidate'])) {
+  // Restrictive directives apply whenever present, even as `no-store=false`. Other caches
+  // ignore the argument, so honoring it here would make the response look less restricted.
+  if (headers['must-revalidate']) {
     header.mustRevalidate = true;
   }
 
@@ -55,15 +56,15 @@ export function parse(headerStr?: string): CacheControl {
     header.mustUnderstand = true;
   }
 
-  if (isTruthy(headers['no-cache'])) {
+  if (headers['no-cache']) {
     header.noCache = true;
   }
 
-  if (isTruthy(headers['no-store'])) {
+  if (headers['no-store']) {
     header.noStore = true;
   }
 
-  if (isTruthy(headers['no-transform'])) {
+  if (headers['no-transform']) {
     header.noTransform = true;
   }
 
@@ -71,11 +72,11 @@ export function parse(headerStr?: string): CacheControl {
     header.onlyIfCached = true;
   }
 
-  if (isTruthy(headers.private)) {
+  if (headers.private) {
     header.private = true;
   }
 
-  if (isTruthy(headers['proxy-revalidate'])) {
+  if (headers['proxy-revalidate']) {
     header.proxyRevalidate = true;
   }
 
@@ -84,15 +85,15 @@ export function parse(headerStr?: string): CacheControl {
   }
 
   if (isDuration(sMaxAge)) {
-    header.sMaxAge = number(sMaxAge);
+    header.sMaxAge = toDeltaSeconds(sMaxAge);
   }
 
   if (isDuration(staleIfError)) {
-    header.staleIfError = number(staleIfError);
+    header.staleIfError = toDeltaSeconds(staleIfError);
   }
 
   if (isDuration(staleWhileRevalidate)) {
-    header.staleWhileRevalidate = number(staleWhileRevalidate);
+    header.staleWhileRevalidate = toDeltaSeconds(staleWhileRevalidate);
   }
 
   return header;

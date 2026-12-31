@@ -30,9 +30,9 @@ describe('parse() tests', () => {
   it('test booleans directives', () => {
     expect(parse('immutable')).toEqual({ immutable: true });
     expect(parse('immutable=true')).toEqual({ immutable: true });
-    expect(parse('immutable=false')).toEqual({});
+    expect(parse('public=false')).toEqual({});
 
-    expect(parse('no-cache, no-store=true, immutable=false')).toEqual({
+    expect(parse('no-cache, no-store=true, public=false')).toEqual({
       noCache: true,
       noStore: true
     });
@@ -42,8 +42,45 @@ describe('parse() tests', () => {
 
   it('tests value overlapping', () => {
     expect(parse('max-age=1')).toEqual({ maxAge: 1 });
-    expect(parse('max-age=1, max-age=2')).toEqual({ maxAge: 2 });
-    expect(parse('max-age=1, max-age=2, max-age=3')).toEqual({ maxAge: 3 });
+    expect(parse('max-age=1, max-age=2')).toEqual({ maxAge: 1 });
+    expect(parse('max-age=1, max-age=2, max-age=3')).toEqual({ maxAge: 1 });
+    expect(parse('max-age=a, max-age=2')).toEqual({});
+  });
+
+  it.each([
+    ['immutable', { immutable: true }],
+    ['no-cache', { noCache: true }],
+    ['no-store', { noStore: true }],
+    ['private', { private: true }],
+    ['must-revalidate', { mustRevalidate: true }],
+    ['proxy-revalidate', { proxyRevalidate: true }],
+    ['no-transform', { noTransform: true }]
+  ])('tests that %s cannot be disabled', (directive, expected) => {
+    expect(parse(`${directive}=false`)).toEqual(expected);
+    expect(parse(`${directive}, ${directive}=false`)).toEqual(expected);
+    expect(parse(`${directive}=false, ${directive}`)).toEqual(expected);
+  });
+
+  it.each([
+    ['private="a, public, b", max-age=1', { private: true, maxAge: 1 }],
+    ['private="a\\", public, b", max-age=1', { private: true, maxAge: 1 }],
+    ['private="a, no-store', { private: true, noStore: true }],
+    ['max-age="60" , S-MaxAge = 30', { maxAge: 60, sMaxAge: 30 }]
+  ])('tests quoted values in %s', (header, expected) => {
+    expect(parse(header)).toEqual(expected);
+  });
+
+  it.each(['0x3c', '1e3', '60.5', '+60', '-1', '', '6 0', '"6"0', '"60'])(
+    'tests invalid delta-seconds "%s"',
+    (value) => {
+      expect(parse(`max-age=${value}, s-maxage=${value}`)).toEqual({});
+    }
+  );
+
+  it('tests delta-seconds overflow', () => {
+    expect(parse('max-age=2147483647')).toEqual({ maxAge: 2147483647 });
+    expect(parse('max-age=999999999999999999999')).toEqual({ maxAge: 2147483648 });
+    expect(parse(`max-age=${'9'.repeat(400)}`)).toEqual({ maxAge: 2147483648 });
   });
 
   it('tests normal usage', () => {
