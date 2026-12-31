@@ -48,8 +48,8 @@ importers:
         specifier: ^3.10.3
         version: 3.10.3
       prettier-plugin-jsdoc:
-        specifier: ^1.8.1
-        version: 1.8.1(prettier@3.10.3)
+        specifier: ^1.9.1
+        version: 1.9.1(prettier@3.10.3)
       prettier-plugin-organize-imports:
         specifier: ^4.3.0
         version: 4.3.0(prettier@3.10.3)(typescript@5.9.3)
@@ -1811,8 +1811,8 @@ packages:
     resolution: {integrity: sha512-QrWXB+ZQSVPmIWIhtEO9H+gwHaMGYiF5ChvoJ+K9ZGHG/sVsa6yiesAD1GC/x46sET00Xlwo1u49RVVVzvcSkw==}
     engines: {node: '>= 10'}
 
-  comment-parser@1.4.11:
-    resolution: {integrity: sha512-bZMt5Mw4GgsMmnOZ5mHsHzyexC5JgzDbyMk5P0/RMqVPbK9sL+qOQyTGO95xCWQ8VhUzCbTdKkgcgGuofaVjuw==}
+  comment-parser@1.5.0:
+    resolution: {integrity: sha512-We58+crFY9UN1Tfhhc9GK/TsU1MS3JiB2dXkzEt0YJwP0jf9q6q/USBHihTrbSJEJscK3m6wv7sxeUV4LycGAA==}
     engines: {node: '>= 12.0.0'}
 
   common-tags@1.8.2:
@@ -3383,8 +3383,8 @@ packages:
     resolution: {integrity: sha512-3Ybi1tAuwAP9s0r1UQ2J4n5Y0G05bJkpUIO0/bI9MhwmD70S5aTWbXGBwxHrelT+XM1k6dM0pk+SwNkpTRN7Pg==}
     engines: {node: ^10 || ^12 || >=14}
 
-  prettier-plugin-jsdoc@1.8.1:
-    resolution: {integrity: sha512-XuMqBWTc3b/8eCOe+OlZlFy9Z413a7WOmF4i5hDGtjbtIFOdvRrVtGjXR2Feye3TrLWhkkkHheNXPTyYKxw3nA==}
+  prettier-plugin-jsdoc@1.9.1:
+    resolution: {integrity: sha512-C6qwn7Reb35Vf90lAD1AS/AwYBicme/gJ9rUGFKgoBwkXTRxSPKmURAWHFnAAWFU7LEkXJLCOHo2pF/6yVZSKA==}
     engines: {node: '>=14.13.1 || >=16.0.0'}
     peerDependencies:
       prettier: ^3.0.0
@@ -4117,7 +4117,7 @@ snapshots:
   '@arthurfiorette/prettier-config@1.0.12(prettier@3.10.3)(typescript@5.9.3)':
     dependencies:
       prettier: 3.10.3
-      prettier-plugin-jsdoc: 1.8.1(prettier@3.10.3)
+      prettier-plugin-jsdoc: 1.9.1(prettier@3.10.3)
       prettier-plugin-organize-imports: 3.2.4(prettier@3.10.3)(typescript@5.9.3)
       prettier-plugin-packagejson: 2.5.22(prettier@3.10.3)
     transitivePeerDependencies:
@@ -6127,7 +6127,7 @@ snapshots:
 
   commander@7.2.0: {}
 
-  comment-parser@1.4.11: {}
+  comment-parser@1.5.0: {}
 
   common-tags@1.8.2: {}
 
@@ -8051,10 +8051,10 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.2.1
 
-  prettier-plugin-jsdoc@1.8.1(prettier@3.10.3):
+  prettier-plugin-jsdoc@1.9.1(prettier@3.10.3):
     dependencies:
       binary-searching: 2.0.5
-      comment-parser: 1.4.11
+      comment-parser: 1.5.0
       mdast-util-from-markdown: 2.1.0
       prettier: 3.10.3
     transitivePeerDependencies:
