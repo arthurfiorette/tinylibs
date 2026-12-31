@@ -251,14 +251,6 @@ export const values = [
   new File(['y'], 'a.txt'),
   new Blob(['x']).stream(),
   new Blob(['y']).stream(),
-  new Request('http://a/'),
-  new Request('http://b/'),
-  new Response('a'),
-  new Response('b'),
-  Promise.resolve(1),
-  Promise.resolve(2),
-  new WritableStream(),
-  new WritableStream(),
 
   // Objects from other realms
   runInNewContext('({ user: 1 })'),
@@ -267,41 +259,15 @@ export const values = [
   runInNewContext('[1, [2]]'),
   runInNewContext('new Date(4)'),
   runInNewContext('new Date(5)'),
-  runInNewContext('Object.assign(new Map([[1, 3]]), { field: 1 })'),
-  runInNewContext('Object.assign(new Map([[1, 4]]), { field: 1 })'),
-  runInNewContext('Object.assign(new Set([1]), { field: 1 })'),
-  runInNewContext('Object.assign(new Set([2]), { field: 1 })'),
 
   // Same time as another date
   new (class extends Date {})(1),
-
-  // Has unrelated collection methods
-  { field: 1, has: () => true, entries: () => [1] },
-  {
-    field: 1,
-    entries: () => [1],
-    get [Symbol.toStringTag](): string {
-      throw new Error();
-    }
-  },
 
   // Same string representation
   new Number(1),
   new String('1'),
   ['ab', 'c'],
   ['a', 'bc'],
-
-  // Collections with fields
-  Object.assign(new Map([[1, 1]]), { field: 1 }),
-  Object.assign(new Map([[1, 2]]), { field: 1 }),
-  Object.assign(new Map([[1, 2]]), { field: 2 }),
-  ...['1', '2'].map((value) => {
-    const fd = new FormData();
-    fd.append('a', value);
-    return Object.assign(fd, { field: 1 });
-  }),
-  Object.assign(new Headers({ a: '1' }), { field: 1 }),
-  Object.assign(new Headers({ a: '2' }), { field: 1 }),
 
   // Array holes
   new Array(1),

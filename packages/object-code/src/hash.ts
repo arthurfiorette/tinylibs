@@ -32,9 +32,8 @@ const constructorHashes = new WeakMap<object, number>();
  *
  * **Note**: Symbols uniqueness are not guaranteed, as they are transformed to strings.
  *
- * **Note**: `Blob`, `File`, `Promise`, `Request`, `Response` and web streams cannot be
- * read synchronously, so they are hashed by instance. Their hashes are different in each
- * process.
+ * **Note**: `Blob`, `File` and `ReadableStream` contents cannot be read synchronously, so
+ * they are hashed by instance. Their hashes are different in each process.
  *
  * @example
  *
@@ -124,16 +123,18 @@ function writeObject(hasher: Hasher, val: object): void {
 
   const keys = Object.keys(val);
   const hasEntries =
-    !isArray &&
-    typeof (val as any).entries === 'function' &&
-    // Other classes with fields may have an unrelated entries method
-    (keys.length === 0 || isCollection(val));
+    !isArray && keys.length === 0 && typeof (val as any).entries === 'function';
 
-  if (!isArray && !hasEntries && hasCustomToString(val)) {
-    hasher.int(STRINGIFIED);
-    writeConstructor(hasher, val);
-    hasher.string(stringify(val));
-    return;
+  if (!isArray && !hasEntries && val.toString !== Object.prototype.toString) {
+    const string = stringify(val);
+
+    // Default result, from null prototype objects or another realm
+    if (!string.startsWith('[object ')) {
+      hasher.int(STRINGIFIED);
+      writeConstructor(hasher, val);
+      hasher.string(string);
+      return;
+    }
   }
 
   hasher.seen ??= new Map();
@@ -178,99 +179,39 @@ function writeObject(hasher: Hasher, val: object): void {
 
 /** Writes built-in objects that hide their contents. Returns false for any other value. */
 function writeNative(hasher: Hasher, val: object): boolean {
-  if (ArrayBuffer.isView(val)) {
-    hasher.int(BYTES);
-    writeConstructor(hasher, val);
-
-    try {
-      hasher.bytes(new DataView(val.buffer, val.byteOffset, val.byteLength));
-    } catch {
-      // The buffer was detached or became smaller than the view
-      hasher.int(NULL);
-    }
-
-    return true;
-  }
-
-  // Tags can be faked by proxies and classes, which throw when used as the real object
+  // Detached buffers and objects with a fake tag throw before anything is written
   try {
     // instanceof fails for values from other realms and for globals missing at runtime
-    switch (Object.prototype.toString.call(val)) {
-      case '[object Date]': {
-        const time = Date.prototype.getTime.call(val);
-        hasher.int(DATE);
-        writeConstructor(hasher, val);
-        writeNumber(hasher, time);
-        return true;
-      }
+    const tag = Object.prototype.toString.call(val);
 
-      case '[object ArrayBuffer]':
-      case '[object SharedArrayBuffer]': {
-        const view = new DataView(val as ArrayBuffer);
-        hasher.int(BYTES);
-        writeConstructor(hasher, val);
-        hasher.bytes(view);
-        return true;
-      }
+    if (tag === '[object Date]') {
+      const time = Date.prototype.getTime.call(val);
+      hasher.int(DATE);
+      writeConstructor(hasher, val);
+      writeNumber(hasher, time);
+      return true;
+    }
 
-      case '[object Blob]':
-      case '[object File]':
-      case '[object Promise]':
-      case '[object ReadableStream]':
-      case '[object Request]':
-      case '[object Response]':
-      case '[object WritableStream]':
-        hasher.int(INSTANCE);
-        hasher.float(instanceId(val));
-        return true;
+    if (/ (Blob|File|ReadableStream)]/.test(tag)) {
+      hasher.int(INSTANCE);
+      hasher.float(instanceId(val));
+      return true;
+    }
+
+    const isView = ArrayBuffer.isView(val);
+
+    if (isView || tag.endsWith('ArrayBuffer]')) {
+      const view = isView
+        ? new DataView(val.buffer, val.byteOffset, val.byteLength)
+        : new DataView(val as ArrayBuffer);
+      hasher.int(BYTES);
+      writeConstructor(hasher, val);
+      hasher.bytes(view);
+      return true;
     }
   } catch {}
 
   return false;
-}
-
-/** Other classes may have methods with the same names that do not return pairs. */
-function isCollection(val: object): boolean {
-  // These methods throw for any other object, but accept the ones from other realms
-  try {
-    Map.prototype.has.call(val, undefined);
-    return true;
-  } catch {}
-
-  try {
-    Set.prototype.has.call(val, undefined);
-    return true;
-  } catch {}
-
-  // May be missing at runtime or polyfilled
-  try {
-    const tag = Object.prototype.toString.call(val);
-    return tag === '[object FormData]' || tag === '[object Headers]';
-  } catch {
-    return false;
-  }
-}
-
-/** Null prototype objects do not have a toString. */
-function hasCustomToString(val: object): boolean {
-  const method = val.toString;
-
-  if (
-    typeof method !== 'function' ||
-    method === Object.prototype.toString ||
-    method === Array.prototype.toString
-  ) {
-    return false;
-  }
-
-  // Objects from other realms, like iframes and node:vm, have another Object.prototype
-  let root = Object.getPrototypeOf(val);
-
-  for (let next = root; next; next = Object.getPrototypeOf(next)) {
-    root = next;
-  }
-
-  return root?.toString !== method;
 }
 
 /** Differentiates objects with the same contents but different types. */

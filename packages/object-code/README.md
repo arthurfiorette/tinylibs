@@ -125,11 +125,11 @@ const hash = hash(myWeirdObject);
 - Objects and arrays are hashed recursively with circular reference detection
 - `ArrayBuffer`, `SharedArrayBuffer`, `DataView`, typed arrays and `Buffer` are hashed by
   their type and bytes
-- `Blob`, `File`, `Promise`, `Request`, `Response` and web streams cannot be read
-  synchronously, so they are hashed by instance. The same instance always has the same
-  hash, but two instances with equal contents do not, and their hashes change in each
-  process
-- The order of keys is ignored, except for objects used as `Map` keys or `Set` values
+- `Blob`, `File` and `ReadableStream` cannot be read synchronously, so they are hashed by
+  instance. The same instance always has the same hash, but two instances with equal
+  contents do not, and their hashes change in each process
+- The order of keys is ignored, except for `Map` keys and `Set` values with the same
+  string representation, like objects
 - Objects with a custom `toString`, like `Error` and `URL`, are hashed by their class and
   string. Other properties are ignored
 

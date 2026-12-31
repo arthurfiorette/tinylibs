@@ -14,10 +14,9 @@
   - `ArrayBuffer`, `SharedArrayBuffer`, `DataView`, typed arrays and `Buffer` are hashed
     by their bytes
   - Fixed collisions between objects from other realms, like iframes and `node:vm`
-  - Fixed collisions between different classes with the same `toString()` result, between
-    arrays with holes at the end and between collections with fields
-  - `Blob`, `File`, `Promise`, `Request`, `Response`, `ReadableStream` and
-    `WritableStream` are hashed by instance
+  - Fixed collisions between different classes with the same `toString()` result and
+    between arrays with holes at the end
+  - `Blob`, `File` and `ReadableStream` are hashed by instance
   - Removed the internal `seen` parameter from `hash()`
 
 ## 2.0.0

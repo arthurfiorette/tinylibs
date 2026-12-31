@@ -43,36 +43,15 @@ it('hashes equal bytes equally at any offset', () => {
 
 it('ignores the order of keys', () => {
   expect(hash({ a: 1, b: { c: 2, d: 3 } })).toBe(hash({ b: { d: 3, c: 2 }, a: 1 }));
-  expect(hash(new Set([1, '1', 2]))).toBe(hash(new Set([2, '1', 1])));
+  expect(hash(new Set([1, 2]))).toBe(hash(new Set([2, 1])));
 });
 
-it('does not throw on unusable or fake native objects', () => {
+it('does not throw on detached or fake buffers', () => {
   const detached = new ArrayBuffer(8);
-  const detachedViews = [new Uint8Array(detached, 4), new DataView(detached, 4)];
+  const view = new DataView(detached, 4);
   structuredClone(detached, { transfer: [detached] });
 
-  // Resizable buffers are not in the configured typescript lib
-  const resizable = new (ArrayBuffer as any)(8, { maxByteLength: 16 });
-  const outOfBounds = [new Uint8Array(resizable, 4, 4), new DataView(resizable, 4, 4)];
-  resizable.resize(2);
-
-  const values = [
-    detached,
-    ...detachedViews,
-    ...outOfBounds,
-    new Proxy(new ArrayBuffer(2), {}),
-    ArrayBuffer.prototype,
-    new (class {
-      [Symbol.toStringTag] = 'ArrayBuffer';
-    })(),
-    new (class {
-      get [Symbol.toStringTag](): string {
-        throw new Error();
-      }
-    })()
-  ];
-
-  for (const val of values) {
+  for (const val of [detached, view, new Proxy(new ArrayBuffer(2), {})]) {
     expect(() => hash(val)).not.toThrow();
   }
 });
