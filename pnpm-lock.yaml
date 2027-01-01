@@ -48,8 +48,8 @@ importers:
         specifier: ^3.10.3
         version: 3.10.3
       prettier-plugin-jsdoc:
-        specifier: ^1.9.1
-        version: 1.9.1(prettier@3.10.3)
+        specifier: ^1.9.2
+        version: 1.9.2(prettier@3.10.3)
       prettier-plugin-organize-imports:
         specifier: ^4.3.0
         version: 4.3.0(prettier@3.10.3)(typescript@5.9.3)
@@ -3383,8 +3383,8 @@ packages:
     resolution: {integrity: sha512-3Ybi1tAuwAP9s0r1UQ2J4n5Y0G05bJkpUIO0/bI9MhwmD70S5aTWbXGBwxHrelT+XM1k6dM0pk+SwNkpTRN7Pg==}
     engines: {node: ^10 || ^12 || >=14}
 
-  prettier-plugin-jsdoc@1.9.1:
-    resolution: {integrity: sha512-C6qwn7Reb35Vf90lAD1AS/AwYBicme/gJ9rUGFKgoBwkXTRxSPKmURAWHFnAAWFU7LEkXJLCOHo2pF/6yVZSKA==}
+  prettier-plugin-jsdoc@1.9.2:
+    resolution: {integrity: sha512-e99tyvmFzadOX5AGqGPcGyaRpTlGfnxA3uNanCOF4hdey4wTHxMKtc0K97+LA+Wqdwb+1eCYNqDH1co4s6v4lQ==}
     engines: {node: '>=14.13.1 || >=16.0.0'}
     peerDependencies:
       prettier: ^3.0.0
@@ -4117,7 +4117,7 @@ snapshots:
   '@arthurfiorette/prettier-config@1.0.12(prettier@3.10.3)(typescript@5.9.3)':
     dependencies:
       prettier: 3.10.3
-      prettier-plugin-jsdoc: 1.9.1(prettier@3.10.3)
+      prettier-plugin-jsdoc: 1.9.2(prettier@3.10.3)
       prettier-plugin-organize-imports: 3.2.4(prettier@3.10.3)(typescript@5.9.3)
       prettier-plugin-packagejson: 2.5.22(prettier@3.10.3)
     transitivePeerDependencies:
@@ -8051,7 +8051,7 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.2.1
 
-  prettier-plugin-jsdoc@1.9.1(prettier@3.10.3):
+  prettier-plugin-jsdoc@1.9.2(prettier@3.10.3):
     dependencies:
       binary-searching: 2.0.5
       comment-parser: 1.5.0
