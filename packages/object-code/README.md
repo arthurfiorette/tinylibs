@@ -84,7 +84,7 @@ import { hash } from 'https://cdn.skypack.dev/object-code@latest';
 
 ## Getting Started
 
-Object code is a blazing fast hash code generator. It generates unique signed integers for
+Object code is a blazing fast hash code generator. It generates 53-bit integers for
 objects, arrays, functions, symbols and etc.
 
 You can ise it to index object in a collection, compare objects or just generate unique
@@ -110,35 +110,40 @@ const myWeirdObject = {
 };
 
 const hash = hash(myWeirdObject);
-// -1352827948
+// 2884421775257819
 ```
 
 <br />
 
 ## Hashing & Collision Resistance
 
-Object Code uses a modified **DJB2 algorithm** with special handling for edge cases to
-provide excellent collision resistance while maintaining high performance.
-
 ### How it works
 
-- Uses bitwise XOR operations (much faster than cryptographic hashing)
-- Hashes the type separately from the value to prevent cross-type collisions
-- NaN, Infinity, -Infinity, and very large numbers are normalized to prevent collisions
+- Every value is written into a 64-bit state made of two 32-bit lanes, including nested
+  ones
+- Types are written before their values to prevent cross-type collisions
 - Objects and arrays are hashed recursively with circular reference detection
+- `ArrayBuffer`, `SharedArrayBuffer`, `DataView`, typed arrays and `Buffer` are hashed by
+  their type and bytes
+- `Blob`, `File` and `ReadableStream` cannot be read synchronously, so they are hashed by
+  instance. The same instance always has the same hash, but two instances with equal
+  contents do not, and their hashes change in each process
+- The order of keys is ignored, except for `Map` keys and `Set` values with the same
+  string representation, like objects
+- Objects with a custom `toString`, like `Error` and `URL`, are hashed by their class and
+  string. Other properties are ignored
 
 ### Collision Probability
 
-The hash function produces 32-bit signed integers, giving approximately **4.3 billion**
-unique values. While not cryptographically secure, it provides:
+The result is a non-negative 53-bit integer, the largest that a `number` can safely hold.
+With 1 million different values, the chance of any collision is around **0.006%**.
 
-- **Zero collisions** in our test suite of hundreds of diverse values (including edge
-  cases)
-- Excellent distribution for typical use cases (object indexing, memoization, comparison)
-- Special handling to avoid common collision patterns
+Use a 64-bit column (like `BIGINT`) to store it in a database.
 
 **Note**: This is a **non-cryptographic** hash function optimized for speed. Don't use it
-for security purposes like password hashing or data integrity verification.
+for security purposes like password hashing or data integrity verification. Collisions can
+be created on purpose, so don't use it as the only key of a cache shared between users who
+control the hashed values.
 
 <br />
 
